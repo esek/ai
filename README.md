@@ -53,9 +53,11 @@ This will copy the files to your user's opencode config directory and prompt for
 
 ```bash
 # Copy the files to your opencode config directory
-cp opencode.jsonc ~/.config/opencode/
-mkdir -p ~/.config/opencode/agents
-cp agents/esek.md ~/.config/opencode/agents/
+CONFIG_DIR="$(opencode debug paths config)"
+mkdir -p "$CONFIG_DIR/agents" "$CONFIG_DIR/commands"
+cp opencode-template.jsonc "$CONFIG_DIR/opencode.jsonc"
+cp agents/esek.md "$CONFIG_DIR/agents/"
+cp commands/analyze.md "$CONFIG_DIR/commands/"
 ```
 
 #### NixOS
@@ -92,9 +94,11 @@ Home-manager example using flake-parts
 
 ```powershell
 # Copy the files to your opencode config directory
-Copy-Item opencode.jsonc $env:APPDATA\opencode\
-New-Item -ItemType Directory -Force -Path $env:APPDATA\opencode\agents
-Copy-Item agents\esek.md $env:APPDATA\opencode\agents\
+$ConfigDir = opencode debug paths config
+New-Item -ItemType Directory -Force -Path "$ConfigDir\agents", "$ConfigDir\commands"
+Copy-Item opencode-template.jsonc "$ConfigDir\opencode.jsonc"
+Copy-Item agents\esek.md "$ConfigDir\agents\"
+Copy-Item commands\analyze.md "$ConfigDir\commands\"
 ```
 
 # API Key Setup
@@ -111,8 +115,9 @@ It will prompt you for your API key and update the configuration file.
 
 After installation:
 - Edit files in this repository:
-  - `opencode.jsonc`
+  - `opencode-template.jsonc`
   - `agents/esek.md`
+  - `commands/analyze.md`
 - Run the install script again to copy the updated files:
   ```bash
   python3 install_opencode_config.py

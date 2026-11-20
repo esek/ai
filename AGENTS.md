@@ -26,3 +26,5 @@ Added OpenRouter support to litellm_config.yaml with the following models:
 
 ### Environment Variables Required:
 - `OPENROUTER_API_KEY` - API key for OpenRouter services
+
+- `install_opencode_config.py` locates the global config via `opencode debug paths config` (V2; V1's `opencode config-dir` is gone) and falls back to `$XDG_CONFIG_HOME/opencode` / `~/.config/opencode` on all platforms including macOS, creating the directory if missing. Avoid writing to system dirs (`/etc/opencode`, `/Library/Application Support/opencode`) in the user installer.

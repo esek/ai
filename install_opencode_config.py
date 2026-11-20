@@ -6,39 +6,54 @@ This script copies the files from this repository to the user's opencode config 
 and prompts for the API key which is written to the opencode.jsonc config file.
 """
 
-import sys
 import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 
 def get_user_config_dir() -> Path:
-    """Get the user's opencode config directory."""
-    # Try to get from opencode command first
+    """Get the user's opencode config directory (creating it if needed)."""
+    # OpenCode V2 prints the resolved global config directory here. The V1 command
+    # `opencode config-dir` no longer exists in V2.
     try:
-        import subprocess
-
         result = subprocess.run(
-            ["opencode", "config-dir"], capture_output=True, text=True, timeout=5
+            ["opencode", "debug", "paths", "config"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
         )
         if result.returncode == 0:
-            config_dir = Path(result.stdout.strip())
-            if config_dir.exists():
-                return config_dir
-    except (subprocess.SubprocessError, FileNotFoundError):
+            output = result.stdout.strip()
+            # Ignore unexpected output (warnings, multiple lines) and fall back.
+            if output and "\n" not in output:
+                return Path(output).expanduser()
+    except (subprocess.SubprocessError, OSError):
         pass
 
-    # Fallback to default locations
-    default_dirs = [
-        Path.home() / ".config" / "opencode",
-        Path("/etc/opencode"),
-    ]
+    # Fallback: the global config directory is `$XDG_CONFIG_HOME/opencode` or
+    # `~/.config/opencode` on every platform, macOS included.
+    candidates = []
+    xdg_config_home = os.environ.get("XDG_CONFIG_HOME")
+    if xdg_config_home:
+        candidates.append(Path(xdg_config_home).expanduser() / "opencode")
+    candidates.append(Path.home() / ".config" / "opencode")
 
-    for config_dir in default_dirs:
-        if config_dir.exists():
+    for config_dir in candidates:
+        if config_dir.is_dir():
             return config_dir
 
-    print("Error: Could not find opencode config directory")
-    sys.exit(1)
+    # Nothing exists yet: create the user directory rather than failing or
+    # writing into a system directory (which needs elevated permissions).
+    config_dir = candidates[0]
+    try:
+        config_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        print(f"Error: Could not create opencode config directory {config_dir}: {exc}")
+        sys.exit(1)
+    return config_dir
 
 
 def get_repo_files() -> tuple[Path, Path, Path]:
@@ -78,11 +93,11 @@ def install_files(
 
     # Create agents directory if it doesn't exist
     agents_dir = user_config_dir / "agents"
-    agents_dir.mkdir(exist_ok=True)
+    agents_dir.mkdir(parents=True, exist_ok=True)
 
     # Create commands directory if it doesn't exist
     commands_dir = user_config_dir / "commands"
-    commands_dir.mkdir(exist_ok=True)
+    commands_dir.mkdir(parents=True, exist_ok=True)
 
     # Ask once at the start if files should be overwritten
     user_opencode = user_config_dir / "opencode.jsonc"
@@ -106,8 +121,6 @@ def install_files(
         print(f"\nCopying opencode.jsonc to {user_opencode}")
 
     # Copy the file
-    import shutil
-
     shutil.copy2(repo_opencode_jsonc, user_opencode)
 
     # Prompt for API key and update the config
@@ -169,8 +182,9 @@ def print_install_instructions() -> None:
     print(
         "To update them, edit the files in this repository and run the install script again:"
     )
-    print(f"  {Path(__file__).parent / 'opencode.jsonc'}")
+    print(f"  {Path(__file__).parent / 'opencode-template.jsonc'}")
     print(f"  {Path(__file__).parent / 'agents' / 'esek.md'}")
+    print(f"  {Path(__file__).parent / 'commands' / 'analyze.md'}")
     print("\nThen run:")
     print(f"  python3 {__file__}")
     print("\nThis will copy the updated files to your config directory.")
