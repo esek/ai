@@ -37,6 +37,14 @@ In general though, it's very useful to create a plan with the AI (just write a m
 
 You can change the reasoning effort of the model. That just changes how much it thinks before giving an answer. Try increasing it before selecting a bigger model (it's still way cheaper!).
 
+## Web search
+
+The agent can search the web through Exa. The hosted `search` MCP server forwards
+your existing OpenCode token to the AI gateway, so you do not need an Exa key and
+search costs are billed through the gateway. OpenCode's built-in web search tool
+is disabled, so all searches go through the gateway. Ask for current information;
+if the agent does not search by itself, name the tool: "use the search tool to find ...".
+
 # Installation
 
 To install the opencode configuration files from this repository:
@@ -111,6 +119,8 @@ python3 install_opencode_config.py
 
 It will prompt you for your API key and update the configuration file.
 
+If you install manually, replace both `<token goes here>` placeholders (provider and search MCP) with the same key.
+
 ## Updating
 
 After installation:
@@ -122,3 +132,56 @@ After installation:
   ```bash
   python3 install_opencode_config.py
   ```
+
+# Hosting
+
+The Exa search tool lives behind LiteLLM, so clients never receive an Exa key.
+Set `EXA_API_KEY` in `hosting/.env`, then start the gateway and the MCP bridge:
+
+```bash
+docker compose -f hosting/compose.yaml up -d litellm search-mcp
+```
+
+`mcp/litellm_search_mcp.py` is a dependency-free MCP bridge. It accepts the
+caller's LiteLLM key and calls `http://litellm:4000/v1/search/exa-search`;
+Traefik exposes it at <https://ai.esek.se/mcp>.
+
+## Testing web search
+
+The commands below use `$OPENCODE_API_KEY`. The installer saves it in
+`~/.config/opencode/.env`; load it with `set -a; source ~/.config/opencode/.env; set +a`,
+or paste your key directly.
+
+Test the gateway's Exa tool directly:
+
+```bash
+curl -sS https://ai.esek.se/v1/search/exa-search \
+  -H "Authorization: Bearer $OPENCODE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "latest Bun release", "max_results": 3}'
+```
+
+Test the hosted MCP endpoint (a real key is required):
+
+```bash
+curl -sS https://ai.esek.se/mcp \
+  -H "Authorization: Bearer $OPENCODE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
+
+curl -sS https://ai.esek.se/mcp \
+  -H "Authorization: Bearer $OPENCODE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+
+curl -sS https://ai.esek.se/mcp \
+  -H "Authorization: Bearer $OPENCODE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"web","arguments":{"query":"latest Bun release","max_results":3}}}'
+```
+
+Finally run `opencode mcp list`; it should report `✓ search connected`. Then ask
+OpenCode to use the search tool.

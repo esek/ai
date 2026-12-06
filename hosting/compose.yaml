@@ -25,3 +25,22 @@ services:
     labels:
       traefik.http.services.litellm.loadbalancer.server.port: 4000
       traefik.http.routers.litellm.rule: Host(`ai.esek.se`)
+
+  # Hosted MCP bridge so clients get web search without an Exa key. It forwards
+  # the caller's LiteLLM key to the gateway's Exa search tool.
+  search-mcp:
+    image: python:3.12-alpine
+    container_name: search-mcp
+    command: ["python", "/app/litellm_search_mcp.py", "--http", "0.0.0.0:8080"]
+    environment:
+      LITELLM_SEARCH_URL: http://litellm:4000/v1/search/exa-search
+    networks:
+      - traefik
+    expose:
+      - 8080
+    volumes:
+      - ../mcp/litellm_search_mcp.py:/app/litellm_search_mcp.py:ro
+    labels:
+      traefik.http.services.search-mcp.loadbalancer.server.port: 8080
+      traefik.http.routers.search-mcp.rule: Host(`ai.esek.se`) && PathPrefix(`/mcp`)
+      traefik.http.routers.search-mcp.priority: "100"

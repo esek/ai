@@ -39,6 +39,13 @@ model_list:
         provider:
           order: ["azure/eu"]
 
+search_tools:
+  # Exa runs behind the gateway so clients only ever hold their LiteLLM key.
+  - search_tool_name: exa-search
+    litellm_params:
+      search_provider: exa_ai
+      api_key: os.environ/EXA_API_KEY
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   disable_env_credential_login: true
