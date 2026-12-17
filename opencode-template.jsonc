@@ -22,15 +22,21 @@
           "limit": {"context": 1000000, "output": 16384},
           "settings": {"reasoningEffort": "high"}
         },
-        "claude-haiku-5.5": {
-          "modelID": "claude-haiku-5.5",
-          "name": "esek: Claude Haiku 5.5",
-          "limit": {"context": 1000000, "output": 16384},
-          "settings": {"reasoningEffort": "high"}
-        },
+        // "claude-haiku-5.5": {
+        //   "modelID": "claude-haiku-5.5",
+        //   "name": "esek: Claude Haiku 5.5",
+        //   "limit": {"context": 1000000, "output": 16384},
+        //   "settings": {"reasoningEffort": "high"}
+        // },
         "gpt-6.1-terra": {
           "modelID": "gpt-6.1-terra",
           "name": "esek: GPT 6.1 Terra",
+          "limit": {"context": 1000000, "output": 16384},
+          "settings": {"reasoningEffort": "low"}
+        },
+        "gpt-6.3-astra": {
+          "modelID": "gpt-6.3-astra",
+          "name": "esek: GPT 6.3 Astra",
           "limit": {"context": 1000000, "output": 16384},
           "settings": {"reasoningEffort": "low"}
         },
@@ -48,13 +54,13 @@
         },
         "eu-medium": {
           "modelID": "eu-medium",
-          "name": "esek: Default middle model (currently Claude Haiku 5.5)",
+          "name": "esek: Default middle model (currently GPT 6.1 Terra)",
           "limit": {"context": 1000000, "output": 16384},
-          "settings": {"reasoningEffort": "high"}
+          "settings": {"reasoningEffort": "low"}
         },
         "eu-expensive": {
           "modelID": "eu-expensive",
-          "name": "esek: Default expensive model (currently GPT 6.1 Terra)",
+          "name": "esek: Default expensive model (currently GPT 6.3 Astra)",
           "limit": {"context": 1000000, "output": 16384},
           "settings": {"reasoningEffort": "low"}
         }
